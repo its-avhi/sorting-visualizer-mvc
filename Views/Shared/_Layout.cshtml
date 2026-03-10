@@ -1,0 +1,121 @@
+﻿@{
+    ViewBag.Title = "Sorting Visualizer";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewBag.Title</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+
+<body>
+
+    <!-- star background layers -->
+    <div id="stars"></div>
+    <div id="stars2"></div>
+    <div id="stars3"></div>
+
+    <!-- navigation bar -->
+    <div class="navbar">
+        <div class="logo">Sorting Visualizer</div>
+
+        <div class="controls">
+
+            <button id="newArrayBtn">+ NEW ARRAY</button>
+
+            <select id="algoSelect">
+                <option value="QuickSort">Quick Sort</option>
+                <option value="BubbleSort">Bubble Sort</option>
+                <option value="MergeSort">Merge Sort</option>
+                <option value="SelectionSort">Selection Sort</option>
+                <option value="InsertionSort">Insertion Sort</option>
+            </select>
+
+            <div class="slider-wrapper">
+                <label>Array Length</label>
+                <input type="range" id="lengthSlider" min="10" max="125" value="30">
+            </div>
+
+            <div class="slider-wrapper">
+                <label>Animation Speed</label>
+                <input type="range" id="speedSlider" min="80" max="600" value="300">
+            </div>
+
+            <button id="sortBtn">SORT</button>
+
+        </div>
+    </div>
+
+    <!-- scroll indicator -->
+    <div id="scrollIndicator" class="scroll-indicator">
+        <div class="scroll-circle">
+            <span class="arrow"></span>
+        </div>
+    </div>
+
+    @RenderBody()
+
+    <!-- legend for animation colors -->
+    <div class="legend">
+        <div>
+            <span class="legend-box compare"></span> Compare
+        </div>
+        <div>
+            <span class="legend-box swap"></span>
+            <span id="swapLegendText">Swap</span>
+        </div>
+        <div>
+            <span class="legend-box sorted"></span> Sorted
+        </div>
+    </div>
+
+    <!-- algorithm info section -->
+    <div class="extra-section">
+
+        <div class="algo-container">
+
+            <div class="algo-left">
+
+                <h2 class="analysis-heading">Analysis</h2>
+
+                <div id="algoDescription"></div>
+
+                <h3 class="complexity-heading">Time Complexity</h3>
+
+                <div class="complexity-row">
+                    <strong>Best Case:</strong> <span id="bestCase"></span>
+                </div>
+
+                <div class="complexity-row">
+                    <strong>Average Case:</strong> <span id="avgCase"></span>
+                </div>
+
+                <div class="complexity-row">
+                    <strong>Worst Case:</strong> <span id="worstCase"></span>
+                </div>
+
+            </div>
+
+            <div class="algo-right">
+                <img id="algoImage" src="" alt="Algorithm Graph">
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            Created by <a href="#" id="portfolio-link">Avinash Kumar Singh</a> • © 2026 All rights reserved
+        </div>
+    </footer>
+
+    <!-- main javascript -->
+    <script src="~/js/site.js"></script>
+
+</body>
+</html>

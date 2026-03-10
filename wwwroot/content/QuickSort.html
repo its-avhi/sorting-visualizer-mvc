@@ -1,0 +1,27 @@
+﻿<p class="algo-description">
+    <a href="https://en.wikipedia.org/wiki/Quicksort" target="_blank">Quick Sort</a> is an efficient, in-place sorting algorithm that in practice is often faster than Merge Sort and Heap Sort. However, it is not a stable sorting algorithm, meaning the relative order of equal elements may not be preserved. Quick Sort follows the <strong>divide and conquer</strong> approach by partitioning an array into smaller sub-arrays and sorting them recursively.
+</p>
+
+<ul class="algo-steps">
+    <li>
+        Pick an element, called a pivot, from the array. This is usually chosen randomly or from a fixed position.
+    </li>
+    <li>
+        Move the pivot element to the beginning (or end) of the array.
+    </li>
+    <li>
+        Partitioning: reorder the array so that all elements smaller than the pivot appear before it and all elements greater than the pivot appear after it. After this step, the pivot is in its final sorted position.
+    </li>
+    <li>
+        Recursively apply the same process to the sub-array of smaller elements and the sub-array of greater elements.
+    </li>
+    <li>
+        The recursion stops when a sub-array has zero or one element, which is already sorted.
+    </li>
+</ul>
+
+<div class="complexity-data"
+     data-best="O(n log n)"
+     data-average="O(n log n)"
+     data-worst="O(n²)">
+</div>
