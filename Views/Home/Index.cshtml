@@ -1,6 +1,96 @@
-﻿@{
-    ViewBag.Title = "Sorting Visualizer";
-    Layout = "~/Views/Shared/_Layout.cshtml";
+@{
+    ViewData["Title"] = "Sorting Visualizer";
+    ViewData["BodyClass"] = "visualizer-page";
 }
 
-<div class="array-container" id="arrayContainer"></div>
+    <div class="navbar">
+        <div class="logo">Sorting Visualizer</div>
+
+        <div class="controls">
+
+            <button id="newArrayBtn">+ NEW ARRAY</button>
+
+            <select id="algoSelect">
+                <option value="QuickSort">Quick Sort</option>
+                <option value="BubbleSort">Bubble Sort</option>
+                <option value="MergeSort">Merge Sort</option>
+                <option value="SelectionSort">Selection Sort</option>
+                <option value="InsertionSort">Insertion Sort</option>
+            </select>
+
+            <div class="slider-wrapper">
+                <label>Array Length</label>
+                <input type="range" id="lengthSlider" min="10" max="100" value="28">
+            </div>
+
+            <div class="slider-wrapper">
+                <label>Animation Speed</label>
+                <input type="range" id="speedSlider" min="80" max="600" value="300">
+            </div>
+
+            <button id="sortBtn">SORT</button>
+
+        </div>
+    </div>
+
+    <p id="sortError" class="sort-error" role="alert" hidden></p>
+
+    <div id="scrollIndicator" class="scroll-indicator">
+        <div class="scroll-circle">
+            <span class="arrow"></span>
+        </div>
+    </div>
+
+    <div class="array-container" id="arrayContainer"></div>
+
+    <div class="legend">
+        <div>
+            <span class="legend-box compare"></span> Compare
+        </div>
+        <div>
+            <span class="legend-box swap"></span>
+            <span id="swapLegendText">Swap</span>
+        </div>
+        <div>
+            <span class="legend-box sorted"></span> Sorted
+        </div>
+    </div>
+
+    <div class="extra-section">
+
+        <div class="algo-container">
+
+            <div class="algo-left">
+
+                <h2 class="analysis-heading">Analysis</h2>
+
+                <div id="algoDescription"></div>
+
+                <h3 class="complexity-heading">Time Complexity</h3>
+
+                <div class="complexity-row">
+                    <strong>Best Case:</strong> <span id="bestCase"></span>
+                </div>
+
+                <div class="complexity-row">
+                    <strong>Average Case:</strong> <span id="avgCase"></span>
+                </div>
+
+                <div class="complexity-row">
+                    <strong>Worst Case:</strong> <span id="worstCase"></span>
+                </div>
+
+            </div>
+
+            <div class="algo-right">
+                <img id="algoImage" alt="Algorithm Graph" hidden>
+                <p id="algoImageError" hidden>Algorithm image is unavailable.</p>
+            </div>
+
+        </div>
+
+    </div>
+
+@section Scripts {
+    <script src="~/js/site.js"></script>
+}

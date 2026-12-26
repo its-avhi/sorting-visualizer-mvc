@@ -1,5 +1,4 @@
-﻿using SortingVisualizerMVC.Models;
-using System.Collections.Generic;
+using SortingVisualizerMVC.Models;
 
 namespace SortingVisualizerMVC.Services.SortingAlgorithms
 {
@@ -7,39 +6,22 @@ namespace SortingVisualizerMVC.Services.SortingAlgorithms
     {
         public string Name => "QuickSort";
 
-        public List<SortStep> Sort(int[] arr)
+        public IEnumerable<SortStep> Sort(int[] arr) => SortRange(arr, 0, arr.Length - 1);
+
+        private IEnumerable<SortStep> SortRange(int[] arr, int low, int high)
         {
-            var steps = new List<SortStep>();
-
-            Quick_Sort(arr, 0, arr.Length - 1, steps);
-
-            return steps;
-        }
-
-        private void Quick_Sort(int[] arr, int low, int high, List<SortStep> steps)
-        {
-            if (low < high)
-            {
-                int pi = Partition(arr, low, high, steps);
-
-                Quick_Sort(arr, low, pi - 1, steps);
-                Quick_Sort(arr, pi + 1, high, steps);
-            }
-        }
-
-        private int Partition(int[] arr, int low, int high, List<SortStep> steps)
-        {
+            if (low >= high) yield break;
             int pivot = arr[high];
             int i = low - 1;
 
             for (int j = low; j < high; j++)
             {
-                steps.Add(new SortStep
+                yield return new SortStep
                 {
-                    Type = "compare",
+                    Type = SortOperation.Compare,
                     I = j,
                     J = high
-                });
+                };
 
                 if (arr[j] < pivot)
                 {
@@ -47,25 +29,27 @@ namespace SortingVisualizerMVC.Services.SortingAlgorithms
 
                     (arr[i], arr[j]) = (arr[j], arr[i]);
 
-                    steps.Add(new SortStep
+                    yield return new SortStep
                     {
-                        Type = "swap",
+                        Type = SortOperation.Swap,
                         I = i,
                         J = j
-                    });
+                    };
                 }
             }
 
             (arr[i + 1], arr[high]) = (arr[high], arr[i + 1]);
 
-            steps.Add(new SortStep
+            yield return new SortStep
             {
-                Type = "swap",
+                Type = SortOperation.Swap,
                 I = i + 1,
                 J = high
-            });
+            };
 
-            return i + 1;
+            int pivotIndex = i + 1;
+            foreach (var step in SortRange(arr, low, pivotIndex - 1)) yield return step;
+            foreach (var step in SortRange(arr, pivotIndex + 1, high)) yield return step;
         }
     }
 }

@@ -1,9 +1,8 @@
-﻿namespace SortingVisualizerMVC.Models
+namespace SortingVisualizerMVC.Models
 {
-    // Each step tells frontend what animation to perform
     public class SortStep
     {
-        public string Type { get; set; }
+        public SortOperation Type { get; set; }
 
         public int I { get; set; }
 

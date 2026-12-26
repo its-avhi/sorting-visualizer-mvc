@@ -1,16 +1,42 @@
-﻿document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", function () {
+
+    const operation = Object.freeze({
+        compare: "compare",
+        swap: "swap",
+        overwrite: "overwrite"
+    });
 
     let array = [];
     let isSorting = false;
-    let shouldReset = false;
+    let isPaused = false;
+    let resumeSorting = null;
+    let sortController = null;
+    let sortTask = null;
 
     const arrayContainer = document.getElementById("arrayContainer");
+    const navbar = document.querySelector(".navbar");
+    const legend = document.querySelector(".legend");
+
+    function updateLayoutHeights() {
+        document.body.style.setProperty("--navbar-height", `${navbar.offsetHeight}px`);
+        document.body.style.setProperty("--legend-height", `${legend.offsetHeight}px`);
+    }
+
+    updateLayoutHeights();
+    if (typeof ResizeObserver !== "undefined") {
+        const layoutObserver = new ResizeObserver(updateLayoutHeights);
+        layoutObserver.observe(navbar);
+        layoutObserver.observe(legend);
+    } else {
+        window.addEventListener("resize", updateLayoutHeights);
+    }
 
     const lengthSlider = document.getElementById("lengthSlider");
     const speedSlider = document.getElementById("speedSlider");
     const sortBtn = document.getElementById("sortBtn");
     const newArrayBtn = document.getElementById("newArrayBtn");
     const algoSelect = document.getElementById("algoSelect");
+    const sortError = document.getElementById("sortError");
     const legendSwap = document.getElementById("swapLegendText");
     const indicator = document.getElementById("scrollIndicator");
 
@@ -19,16 +45,27 @@
     const avgCase = document.getElementById("avgCase");
     const worstCase = document.getElementById("worstCase");
     const algoImage = document.getElementById("algoImage");
-
-
-    /* delay helper */
+    const algoImageError = document.getElementById("algoImageError");
 
     function sleep(ms) {
         return new Promise(resolve => setTimeout(resolve, ms));
     }
 
+    async function waitWhilePaused(signal) {
+        while (isPaused && !signal.aborted) {
+            await new Promise(resolve => { resumeSorting = resolve; });
+        }
+        signal.throwIfAborted();
+    }
 
-    /* convert slider speed to delay */
+    function updatePlaybackControls() {
+        sortBtn.textContent = isSorting ? (isPaused ? "RESUME" : "PAUSE") : "SORT";
+        sortBtn.disabled = false;
+        newArrayBtn.disabled = isSorting && !isPaused;
+        lengthSlider.disabled = isSorting;
+        algoSelect.disabled = isSorting;
+        if (!isSorting) updateSortedState();
+    }
 
     function getSpeed() {
 
@@ -39,12 +76,13 @@
         );
     }
 
-
-    /* update bar */
+    function setBarHeight(bar, value) {
+        bar.style.height = `min(${value * 5.5}px, ${value / 99 * 100}%)`;
+    }
 
     async function updateBar(bar, value, color = null) {
 
-        bar.style.height = value * 5.5 + "px";
+        setBarHeight(bar, value);
 
         const label = bar.querySelector(".bar-number");
 
@@ -55,26 +93,24 @@
         await sleep(getSpeed());
     }
 
-
-    /* slider progress */
+    function updateSliderProgress(slider) {
+        const percent = (slider.value - slider.min) / (slider.max - slider.min) * 100;
+        slider.style.setProperty("--progress", percent + "%");
+    }
 
     document.querySelectorAll("input[type=range]").forEach(slider => {
-
-        function updateProgress() {
-
-            const percent =
-                (slider.value - slider.min) /
-                (slider.max - slider.min) * 100;
-
-            slider.style.setProperty("--progress", percent + "%");
-        }
-
-        updateProgress();
-        slider.addEventListener("input", updateProgress);
+        updateSliderProgress(slider);
+        slider.addEventListener("input", () => updateSliderProgress(slider));
     });
 
-
-    /* generate array */
+    function updateBarLabels() {
+        const bars = arrayContainer.querySelectorAll(".bar");
+        if (!bars.length) return;
+        const showLabels = bars[0].getBoundingClientRect().width >= 18;
+        bars.forEach(bar => {
+            bar.querySelector(".bar-number").style.display = showLabels ? "" : "none";
+        });
+    }
 
     function generateArray() {
 
@@ -92,23 +128,19 @@
             const bar = document.createElement("div");
             bar.classList.add("bar");
             bar.id = `bar-${i}`;
-            bar.style.height = value * 5.5 + "px";
+            setBarHeight(bar, value);
 
             const number = document.createElement("div");
             number.classList.add("bar-number");
             number.innerText = value;
 
-            if (length > 95) number.style.display = "none";
-
             bar.appendChild(number);
             arrayContainer.appendChild(bar);
         }
 
+        updateBarLabels();
         updateSortedState();
     }
-
-
-    /* check if sorted */
 
     function isArraySorted() {
 
@@ -122,7 +154,6 @@
         return true;
     }
 
-
     function updateSortedState() {
 
         const sorted = isArraySorted();
@@ -132,20 +163,6 @@
         lengthSlider.disabled = sorted;
     }
 
-
-    /* disable controls */
-
-    function disableControls(disable) {
-
-        lengthSlider.disabled = disable;
-        sortBtn.disabled = disable;
-        newArrayBtn.disabled = disable;
-        algoSelect.disabled = disable;
-    }
-
-
-    /* legend */
-
     function updateLegend() {
 
         if (!legendSwap) return;
@@ -154,16 +171,16 @@
             legendSwap.innerText = "Taking from Auxiliary Space";
         else
             legendSwap.innerText = "Swap";
+
+        updateLayoutHeights();
     }
 
-
-    /* request steps from backend */
-
-    async function requestSteps() {
+    async function* requestSteps(signal) {
 
         const response = await fetch("/api/sort", {
 
             method: "POST",
+            signal: signal,
 
             headers: { "Content-Type": "application/json" },
 
@@ -174,22 +191,52 @@
 
         });
 
-        return await response.json();
+        if (!response.ok) {
+            throw new Error("Unable to start sorting.");
+        }
+
+        if (!response.body) throw new Error("Streaming is unavailable.");
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let complete = false;
+        try {
+            while (true) {
+                const { value, done } = await reader.read();
+                buffer += decoder.decode(value, { stream: !done });
+                let newline;
+                while ((newline = buffer.indexOf("\n")) !== -1) {
+                    const line = buffer.slice(0, newline);
+                    buffer = buffer.slice(newline + 1);
+                    if (!line.trim()) continue;
+                    const item = JSON.parse(line);
+                    if (item.complete === true) {
+                        complete = true;
+                    } else {
+                        if (complete) throw new Error("Invalid sorting stream.");
+                        yield item;
+                    }
+                }
+                if (done) break;
+            }
+            if (!complete || buffer.trim()) throw new Error("Sorting stream was interrupted.");
+        } finally {
+            await reader.cancel();
+            reader.releaseLock();
+        }
     }
 
+    async function animateSteps(steps, signal) {
 
-    /* animate steps */
+        for await (const step of steps) {
 
-    async function animateSteps(steps) {
-
-        for (let step of steps) {
-
-            if (shouldReset) return;
+            await waitWhilePaused(signal);
 
             const bar1 = document.getElementById(`bar-${step.i}`);
             const bar2 = document.getElementById(`bar-${step.j}`);
 
-            if (step.type === "compare") {
+            if (step.type === operation.compare) {
 
                 bar1.style.backgroundColor = "yellow";
                 bar2.style.backgroundColor = "yellow";
@@ -200,7 +247,7 @@
                 bar2.style.backgroundColor = "#87cefa";
             }
 
-            if (step.type === "swap") {
+            if (step.type === operation.swap) {
 
                 const val1 = array[step.i];
                 const val2 = array[step.j];
@@ -215,9 +262,7 @@
                 bar2.style.backgroundColor = "#87cefa";
             }
 
-            /* merge sort overwrite support */
-
-            if (step.type === "overwrite") {
+            if (step.type === operation.overwrite) {
 
                 const bar = document.getElementById(`bar-${step.i}`);
 
@@ -230,38 +275,59 @@
         }
     }
 
+    async function runSort(controller) {
+        isSorting = true;
+        isPaused = false;
+        sortError.hidden = true;
+        sortError.textContent = "";
+        updatePlaybackControls();
 
-    /* sort button */
+        try {
+            await animateSteps(requestSteps(controller.signal), controller.signal);
+
+            for (let i = 0; i < array.length; i++) {
+                await waitWhilePaused(controller.signal);
+
+                const bar = document.getElementById(`bar-${i}`);
+
+                bar.style.backgroundColor = "#ffc0cb";
+
+                await sleep(10);
+            }
+
+        } catch {
+            if (!controller.signal.aborted) {
+                generateArray();
+                sortError.textContent = "Sorting was interrupted. A new array is ready; please try again.";
+                sortError.hidden = false;
+            }
+        } finally {
+            isSorting = false;
+            isPaused = false;
+            resumeSorting = null;
+            sortController = null;
+            updatePlaybackControls();
+        }
+    }
 
     sortBtn.addEventListener("click", async () => {
-
-        if (isSorting) return;
-
-        isSorting = true;
-        shouldReset = false;
-
-        disableControls(true);
-
-        const steps = await requestSteps();
-
-        await animateSteps(steps);
-
-        for (let i = 0; i < array.length; i++) {
-
-            const bar = document.getElementById(`bar-${i}`);
-
-            bar.style.backgroundColor = "#ffc0cb";
-
-            await sleep(10);
+        if (isSorting) {
+            isPaused = !isPaused;
+            updatePlaybackControls();
+            if (!isPaused && resumeSorting) {
+                const resume = resumeSorting;
+                resumeSorting = null;
+                resume();
+            }
+            return;
         }
 
-        isSorting = false;
-
-        disableControls(false);
-        updateSortedState();
+        sortController = new AbortController();
+        sortTask = runSort(sortController);
+        await sortTask;
+        sortTask = null;
     });
 
-    /* warn user if refresh */
     window.addEventListener("beforeunload", function (e) {
 
         if (isSorting) {
@@ -274,63 +340,93 @@
 
     });
 
-    /* new array */
+    async function cancelSort() {
+        if (isSorting) {
+            newArrayBtn.disabled = true;
+            sortBtn.disabled = true;
+            sortController.abort();
+            if (resumeSorting) {
+                const resume = resumeSorting;
+                resumeSorting = null;
+                resume();
+            }
+            await sortTask;
+        }
+    }
 
-    newArrayBtn.addEventListener("click", () => {
-
-        shouldReset = true;
+    newArrayBtn.addEventListener("click", async () => {
+        await cancelSort();
+        sortError.hidden = true;
 
         generateArray();
     });
 
-
     lengthSlider.addEventListener("input", generateArray);
 
+    async function updateArrayLimit() {
+        const min = window.innerWidth <= 600 ? 5 : window.innerWidth <= 1024 ? 8 : 10;
+        const max = window.innerWidth <= 600 ? 30 : window.innerWidth <= 1024 ? 60 : 100;
+        lengthSlider.min = min;
+        lengthSlider.max = max;
+        if (Number(lengthSlider.value) < min) lengthSlider.value = min;
+        if (Number(lengthSlider.value) > max) lengthSlider.value = max;
+        updateSliderProgress(lengthSlider);
 
-    /* load algorithm info and img */
-
-    async function loadAlgorithmInfo(algo) {
-
-        const response = await fetch(`/content/${algo}.html`);
-        const html = await response.text();
-        loadAlgorithmImage(algo);
-
-        algoDescription.innerHTML = html;
-
-        const complexityDiv = algoDescription.querySelector(".complexity-data");
-
-        if (complexityDiv) {
-
-            bestCase.innerText = complexityDiv.dataset.best;
-            avgCase.innerText = complexityDiv.dataset.average;
-            worstCase.innerText = complexityDiv.dataset.worst;
-
-        }
-
-        async function loadAlgorithmImage(algo) {
-
-            const formats = ["png", "jpg", "jpeg", "webp", "gif"];
-
-            for (let ext of formats) {
-
-                const path = `/images/${algo}.${ext}`;
-
-                try {
-
-                    const res = await fetch(path, { method: "HEAD" });
-
-                    if (res.ok) {
-                        algoImage.src = path;
-                        return;
-                    }
-
-                } catch { }
-            }
-
-            algoImage.src = "";
+        if (array.length && (array.length < min || array.length > max)) {
+            await cancelSort();
+            generateArray();
+        } else {
+            updateBarLabels();
         }
     }
 
+    window.addEventListener("resize", updateArrayLimit);
+
+    const algorithmImages = {
+        QuickSort: "QuickSort.jpg",
+        BubbleSort: "BubbleSort.jpg",
+        MergeSort: "MergeSort.png",
+        SelectionSort: "SelectionSort.png",
+        InsertionSort: "InsertionSort.png"
+    };
+    let infoRequestId = 0;
+
+    algoImage.addEventListener("load", () => {
+        algoImage.hidden = false;
+        algoImageError.hidden = true;
+    });
+    algoImage.addEventListener("error", () => {
+        algoImage.hidden = true;
+        algoImageError.hidden = false;
+    });
+
+    async function loadAlgorithmInfo(algo) {
+        const requestId = ++infoRequestId;
+        algoImage.hidden = true;
+        algoImageError.hidden = true;
+        algoImage.src = `/images/${algorithmImages[algo]}`;
+        algoDescription.textContent = "Loading algorithm information...";
+        bestCase.textContent = avgCase.textContent = worstCase.textContent = "—";
+
+        try {
+            const response = await fetch(`/content/${algo}.html`);
+            if (!response.ok) throw new Error("Algorithm information unavailable.");
+            const html = await response.text();
+            if (requestId !== infoRequestId) return;
+
+            algoDescription.innerHTML = html;
+            const complexityDiv = algoDescription.querySelector(".complexity-data");
+            if (complexityDiv) {
+                bestCase.textContent = complexityDiv.dataset.best || "—";
+                avgCase.textContent = complexityDiv.dataset.average || "—";
+                worstCase.textContent = complexityDiv.dataset.worst || "—";
+            }
+        } catch {
+            if (requestId === infoRequestId) {
+                algoDescription.textContent = "Algorithm information is unavailable. Please try again later.";
+            }
+        }
+    }
 
     algoSelect.addEventListener("change", () => {
 
@@ -338,16 +434,13 @@
         loadAlgorithmInfo(algoSelect.value);
     });
 
-
-    /* scroll indicator */
-
     if (indicator) {
 
         indicator.addEventListener("click", function () {
 
-            window.scrollTo({
-                top: window.innerHeight,
-                behavior: "smooth"
+            document.querySelector(".extra-section").scrollIntoView({
+                behavior: "smooth",
+                block: "start"
             });
         });
 
@@ -360,9 +453,11 @@
         });
     }
 
-
-    /* initialize */
-
+    updateArrayLimit();
+    const initialProgress = 0.2;
+    const minLength = Number(lengthSlider.min);
+    lengthSlider.value = Math.round(minLength + (Number(lengthSlider.max) - minLength) * initialProgress);
+    updateSliderProgress(lengthSlider);
     generateArray();
     updateLegend();
     loadAlgorithmInfo(algoSelect.value);

@@ -1,0 +1,9 @@
+.git
+.vs
+.vercel
+**/bin
+**/obj
+tests
+*.user
+*.suo
+.env*

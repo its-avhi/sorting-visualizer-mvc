@@ -1,5 +1,4 @@
-﻿using SortingVisualizerMVC.Models;
-using System.Collections.Generic;
+using SortingVisualizerMVC.Models;
 
 namespace SortingVisualizerMVC.Services.SortingAlgorithms
 {
@@ -7,28 +6,20 @@ namespace SortingVisualizerMVC.Services.SortingAlgorithms
     {
         public string Name => "MergeSort";
 
-        public List<SortStep> Sort(int[] arr)
+        public IEnumerable<SortStep> Sort(int[] arr) => SortRange(arr, 0, arr.Length - 1);
+
+        private IEnumerable<SortStep> SortRange(int[] arr, int left, int right)
         {
-            var steps = new List<SortStep>();
-
-            Merge_Sort(arr, 0, arr.Length - 1, steps);
-
-            return steps;
-        }
-
-        private void Merge_Sort(int[] arr, int left, int right, List<SortStep> steps)
-        {
-            if (left >= right) return;
+            if (left >= right) yield break;
 
             int mid = (left + right) / 2;
 
-            Merge_Sort(arr, left, mid, steps);
-            Merge_Sort(arr, mid + 1, right, steps);
-
-            Merge(arr, left, mid, right, steps);
+            foreach (var step in SortRange(arr, left, mid)) yield return step;
+            foreach (var step in SortRange(arr, mid + 1, right)) yield return step;
+            foreach (var step in Merge(arr, left, mid, right)) yield return step;
         }
 
-        private void Merge(int[] arr, int left, int mid, int right, List<SortStep> steps)
+        private IEnumerable<SortStep> Merge(int[] arr, int left, int mid, int right)
         {
             int[] temp = new int[right - left + 1];
 
@@ -38,12 +29,12 @@ namespace SortingVisualizerMVC.Services.SortingAlgorithms
 
             while (i <= mid && j <= right)
             {
-                steps.Add(new SortStep
+                yield return new SortStep
                 {
-                    Type = "compare",
+                    Type = SortOperation.Compare,
                     I = i,
                     J = j
-                });
+                };
 
                 if (arr[i] <= arr[j])
                     temp[k++] = arr[i++];
@@ -61,12 +52,12 @@ namespace SortingVisualizerMVC.Services.SortingAlgorithms
             {
                 arr[left + t] = temp[t];
 
-                steps.Add(new SortStep
+                yield return new SortStep
                 {
-                    Type = "overwrite",
+                    Type = SortOperation.Overwrite,
                     I = left + t,
                     Value = temp[t]
-                });
+                };
             }
         }
     }

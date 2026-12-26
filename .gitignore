@@ -1,13 +1,15 @@
-# Visual Studio
 .vs/
+.vercel/
 bin/
 obj/
 *.user
 *.suo
+*.publishSettings
+.env
+.env.*
+!.env.example
 
-# OS files
 .DS_Store
 Thumbs.db
 
-# Logs
 *.log

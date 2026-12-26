@@ -1,5 +1,4 @@
-﻿using SortingVisualizerMVC.Models;
-using System.Collections.Generic;
+using SortingVisualizerMVC.Models;
 
 namespace SortingVisualizerMVC.Services.SortingAlgorithms
 {
@@ -7,36 +6,36 @@ namespace SortingVisualizerMVC.Services.SortingAlgorithms
     {
         public string Name => "BubbleSort";
 
-        public List<SortStep> Sort(int[] arr)
+        public IEnumerable<SortStep> Sort(int[] arr)
         {
-            var steps = new List<SortStep>();
-
             for (int i = 0; i < arr.Length; i++)
             {
+                bool swapped = false;
                 for (int j = 0; j < arr.Length - i - 1; j++)
                 {
-                    steps.Add(new SortStep
+                    yield return new SortStep
                     {
-                        Type = "compare",
+                        Type = SortOperation.Compare,
                         I = j,
                         J = j + 1
-                    });
+                    };
 
                     if (arr[j] > arr[j + 1])
                     {
                         (arr[j], arr[j + 1]) = (arr[j + 1], arr[j]);
+                        swapped = true;
 
-                        steps.Add(new SortStep
+                        yield return new SortStep
                         {
-                            Type = "swap",
+                            Type = SortOperation.Swap,
                             I = j,
                             J = j + 1
-                        });
+                        };
                     }
                 }
+                if (!swapped) break;
             }
 
-            return steps;
         }
     }
 }

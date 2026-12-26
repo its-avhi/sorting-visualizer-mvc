@@ -1,5 +1,4 @@
-﻿using SortingVisualizerMVC.Models;
-using System.Collections.Generic;
+using SortingVisualizerMVC.Models;
 
 namespace SortingVisualizerMVC.Services.SortingAlgorithms
 {
@@ -7,9 +6,8 @@ namespace SortingVisualizerMVC.Services.SortingAlgorithms
     {
         public string Name => "InsertionSort";
 
-        public List<SortStep> Sort(int[] arr)
+        public IEnumerable<SortStep> Sort(int[] arr)
         {
-            var steps = new List<SortStep>();
             int n = arr.Length;
 
             for (int i = 1; i < n; i++)
@@ -18,12 +16,12 @@ namespace SortingVisualizerMVC.Services.SortingAlgorithms
 
                 while (j > 0)
                 {
-                    steps.Add(new SortStep
+                    yield return new SortStep
                     {
-                        Type = "compare",
+                        Type = SortOperation.Compare,
                         I = j,
                         J = j - 1
-                    });
+                    };
 
                     if (arr[j] < arr[j - 1])
                     {
@@ -31,12 +29,12 @@ namespace SortingVisualizerMVC.Services.SortingAlgorithms
                         arr[j] = arr[j - 1];
                         arr[j - 1] = temp;
 
-                        steps.Add(new SortStep
+                        yield return new SortStep
                         {
-                            Type = "swap",
+                            Type = SortOperation.Swap,
                             I = j,
                             J = j - 1
-                        });
+                        };
 
                         j--;
                     }
@@ -47,7 +45,6 @@ namespace SortingVisualizerMVC.Services.SortingAlgorithms
                 }
             }
 
-            return steps;
         }
     }
 }

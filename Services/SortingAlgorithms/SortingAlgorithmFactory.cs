@@ -1,7 +1,3 @@
-﻿// for auto discovery of algorithms
-using System.Collections.Generic;
-using System.Linq;
-
 namespace SortingVisualizerMVC.Services.SortingAlgorithms
 {
     public class SortingAlgorithmFactory
@@ -13,7 +9,7 @@ namespace SortingVisualizerMVC.Services.SortingAlgorithms
             _algorithms = algorithms.ToDictionary(a => a.Name, a => a);
         }
 
-        public ISortingAlgorithm GetAlgorithm(string name)
+        public ISortingAlgorithm? GetAlgorithm(string name)
         {
             return _algorithms.TryGetValue(name, out var algo) ? algo : null;
         }

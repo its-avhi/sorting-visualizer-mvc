@@ -4,14 +4,15 @@ body {
     color: white;
     background: radial-gradient(ellipse at bottom,#1B2735 0%,#090A0F 100%);
     overflow-x: hidden;
-    padding-top: 70px;
     display: flex;
     flex-direction: column;
     min-height: 100vh;
 }
 
+.visualizer-page {
+    padding-top: var(--navbar-height, 70px);
+}
 
-/* Star Background */
 #stars, #stars2, #stars3 {
     position: fixed;
     top: 0;
@@ -21,8 +22,6 @@ body {
     opacity: .6;
 }
 
-
-/* Small Stars */
 #stars {
     width: 1px;
     height: 1px;
@@ -30,8 +29,6 @@ body {
     animation: animStar 50s linear infinite;
 }
 
-
-/* Medium Stars */
 #stars2 {
     width: 2px;
     height: 2px;
@@ -39,8 +36,6 @@ body {
     animation: animStar 100s linear infinite;
 }
 
-
-/* Big Stars */
 #stars3 {
     width: 3px;
     height: 3px;
@@ -48,8 +43,6 @@ body {
     animation: animStar 150s linear infinite;
 }
 
-
-/* Star Animation */
 @keyframes animStar {
     from {
         transform: translateY(0)
@@ -60,8 +53,6 @@ body {
     }
 }
 
-
-/* Navbar */
 .navbar {
     background: white;
     display: flex;
@@ -76,8 +67,6 @@ body {
     box-shadow: 0 6px 18px rgba(0,0,0,.35);
 }
 
-
-/* Logo */
 .logo {
     font-size: 1.7rem;
     font-weight: 700;
@@ -85,8 +74,6 @@ body {
     margin-right: 20px;
 }
 
-
-/* Control Panel */
 .controls {
     display: flex;
     align-items: center;
@@ -95,8 +82,6 @@ body {
     font-weight: 700;
 }
 
-
-    /* Dropdown and New Array Button */
     .controls select,
     #newArrayBtn {
         padding: 7px 14px;
@@ -116,9 +101,8 @@ body {
             box-shadow: 0 6px 16px rgba(0,0,0,.45);
         }
 
-
-/* Sort Button */
 #sortBtn {
+    min-width: 90px;
     padding: 7px 14px;
     border-radius: 6px;
     border: none;
@@ -135,8 +119,6 @@ body {
         transform: translateY(-1px);
     }
 
-
-/* Sliders */
 .slider-wrapper {
     display: flex;
     align-items: center;
@@ -174,15 +156,16 @@ body {
         transform: scale(1.1);
     }
 
-
-/* Array Visualizer */
 .array-container {
     display: flex;
     align-items: flex-start;
     justify-content: center;
     gap: 5px;
     padding: 0 2%;
-    height: calc(100vh - 100px);
+    height: max(100px, calc(100vh - var(--navbar-height, 70px) - var(--legend-height, 60px)));
+    height: max(100px, calc(100svh - var(--navbar-height, 70px) - var(--legend-height, 60px)));
+    height: max(100px, calc(100dvh - var(--navbar-height, 70px) - var(--legend-height, 60px)));
+    flex-shrink: 0;
     overflow-x: auto;
 }
 
@@ -190,10 +173,9 @@ body {
     position: relative;
 }
 
-
-/* Bars */
 .bar {
-    width: min(3%,22px);
+    width: 22px;
+    min-width: 0;
     background: #87cefa;
     border-radius: 0 0 3px 3px;
     position: relative;
@@ -201,8 +183,6 @@ body {
     transition: height .25s ease,background .2s ease;
 }
 
-
-/* Bar Numbers */
 .bar-number {
     position: absolute;
     bottom: 3px;
@@ -220,8 +200,6 @@ body {
     justify-content: center;
 }
 
-
-/* Legend */
 .legend {
     display: flex;
     justify-content: center;
@@ -249,11 +227,9 @@ body {
     background: #FFB6C1;
 }
 
-
-/* Scroll Indicator */
 .scroll-indicator {
     position: fixed;
-    bottom: 25px;
+    bottom: calc(var(--legend-height, 60px) + 16px);
     right: 25px;
     z-index: 20;
     cursor: pointer;
@@ -276,23 +252,23 @@ body {
     height: 16px;
     border-left: 5px solid white;
     border-bottom: 5px solid white;
-    transform: rotate(-45deg);
-    animation: arrowBounce 1.5s infinite;
+    transform: translateY(-1px) rotate(-45deg);
+    animation: arrowBounce 1.5s ease-in-out infinite;
 }
 
-
-/* Arrow Animation */
 @keyframes arrowBounce {
-    0% {
-        margin-top: -6px
+    0%, 100% {
+        transform: translateY(-4px) rotate(-45deg);
     }
 
     50% {
-        margin-top: 10px
+        transform: translateY(1px) rotate(-45deg);
     }
+}
 
-    100% {
-        margin-top: -6px
+@media (prefers-reduced-motion: reduce) {
+    .arrow {
+        animation: none;
     }
 }
 
@@ -301,11 +277,10 @@ body {
     pointer-events: none;
 }
 
-
-/* Algorithms Section */
 .extra-section {
     flex: 1;
     width: 100%;
+    scroll-margin-top: calc(var(--navbar-height, 70px) + 12px);
     background: white;
     padding: 40px 20px;
     display: flex;
@@ -344,8 +319,6 @@ body {
         object-fit: contain;
     }
 
-
-/* Analysis Headings */
 .analysis-heading {
     font-size: 28px;
     margin-bottom: 15px;
@@ -360,8 +333,6 @@ body {
     margin: 8px 0;
 }
 
-
-/* Algorithms Description */
 p,
 .algo-description {
     text-align: justify;
@@ -369,8 +340,6 @@ p,
     color: black;
 }
 
-
-/* Algorithm Steps */
 .algo-steps {
     list-style: none;
     padding-left: 1em;
@@ -392,8 +361,6 @@ p,
             font-weight: bold;
         }
 
-
-/* Footer */
 .footer {
     background: #0f4c5c;
     color: white;
@@ -405,21 +372,43 @@ p,
 }
 
     .footer .footer-content {
-        display: inline-block;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        column-gap: 20px;
     }
 
-    .footer a {
+    .footer .creator-name {
         color: #ffd700;
-        text-decoration: none;
         font-weight: 600;
     }
 
-        .footer a:hover {
-            text-decoration: underline;
-        }
+    .footer .footer-credit,
+    .footer .footer-copyright {
+        white-space: nowrap;
+    }
 
+    .footer .footer-copyright {
+        position: relative;
+    }
 
-/* Disable Controls */
+    .footer .footer-copyright::before {
+        content: "|";
+        position: absolute;
+        right: calc(100% + 8px);
+        visibility: hidden;
+    }
+
+    .footer .footer-content.single-line .footer-copyright::before {
+        visibility: visible;
+    }
+
+.sort-error {
+    color: #ffb3b3;
+    text-align: center;
+    margin: 12px 16px;
+}
+
 button:disabled,
 select:disabled,
 input:disabled {
@@ -434,9 +423,48 @@ input:disabled {
         box-shadow: none !important;
     }
 
+@media (max-width: 1024px) {
+    .array-container {
+        gap: 4px;
+    }
 
-/* Responsive */
+    .scroll-indicator {
+        right: 20px;
+        bottom: calc(var(--legend-height, 60px) + 16px);
+    }
+
+    .scroll-circle {
+        width: 48px;
+        height: 48px;
+    }
+
+    .arrow {
+        width: 14px;
+        height: 14px;
+        border-width: 4px;
+    }
+}
+
 @media(max-width:600px) {
+
+    .array-container {
+        gap: 2px;
+    }
+
+    .scroll-indicator {
+        right: 16px;
+        bottom: calc(var(--legend-height, 60px) + 12px);
+    }
+
+    .scroll-circle {
+        width: 42px;
+        height: 42px;
+    }
+
+    .arrow {
+        width: 12px;
+        height: 12px;
+    }
 
     .controls {
         gap: 8px;

@@ -1,10 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Caching.Memory;
 using SortingVisualizerMVC.Models;
 using SortingVisualizerMVC.Services.SortingAlgorithms;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using Microsoft.Extensions.Options;
+using System.Text.Json;
 
 namespace SortingVisualizerMVC.Controllers
 {
@@ -13,43 +11,37 @@ namespace SortingVisualizerMVC.Controllers
     public class SortController : Controller
     {
         private readonly SortingAlgorithmFactory _factory;
-        private readonly IMemoryCache _cache;
+        private readonly JsonSerializerOptions _jsonOptions;
 
-        public SortController(
-            SortingAlgorithmFactory factory,
-            IMemoryCache cache)
+        public SortController(SortingAlgorithmFactory factory, IOptions<JsonOptions> jsonOptions)
         {
             _factory = factory;
-            _cache = cache;
+            _jsonOptions = jsonOptions.Value.JsonSerializerOptions;
         }
 
         [HttpPost]
-        public IActionResult Sort([FromBody] SortRequest request)
+        [RequestSizeLimit(16384)]
+        public async Task<IActionResult> Sort([FromBody] SortRequest request)
         {
-            string cacheKey =
-                request.Algorithm +
-                "-" +
-                string.Join(",", request.Array);
-
-            if (_cache.TryGetValue(cacheKey, out List<SortStep> cachedSteps))
-            {
-                return Json(cachedSteps);
-            }
-
             var algorithm = _factory.GetAlgorithm(request.Algorithm);
 
             if (algorithm == null)
                 return BadRequest("Invalid algorithm");
 
-            var steps = algorithm.Sort((int[])request.Array.Clone());
+            Response.ContentType = "application/x-ndjson; charset=utf-8";
+            var cancellationToken = HttpContext.RequestAborted;
+            int count = 0;
+            foreach (var step in algorithm.Sort((int[])request.Array.Clone()))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await Response.WriteAsync(JsonSerializer.Serialize(step, _jsonOptions) + "\n", cancellationToken);
+                if (++count == 1 || count % 32 == 0)
+                    await Response.Body.FlushAsync(cancellationToken);
+            }
 
-            _cache.Set(
-                cacheKey,
-                steps,
-                TimeSpan.FromMinutes(10)
-            );
-
-            return Json(steps);
+            await Response.WriteAsync("{\"complete\":true}\n", cancellationToken);
+            await Response.Body.FlushAsync(cancellationToken);
+            return new EmptyResult();
         }
     }
 }

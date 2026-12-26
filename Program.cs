@@ -1,13 +1,12 @@
 using SortingVisualizerMVC.Services.SortingAlgorithms;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews().AddJsonOptions(options =>
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
-/* memory caching for API step caching */
-builder.Services.AddMemoryCache();
-
-/* registering all sorting algorithms for dependency injection */
 builder.Services.AddScoped<ISortingAlgorithm, BubbleSort>();
 builder.Services.AddScoped<ISortingAlgorithm, QuickSort>();
 builder.Services.AddScoped<ISortingAlgorithm, MergeSort>();
@@ -29,10 +28,10 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
-app.UseAuthorization();
-
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();
+
+public partial class Program { }
